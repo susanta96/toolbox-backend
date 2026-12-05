@@ -10,6 +10,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/go-chi/chi/v5"
@@ -27,6 +28,8 @@ type PDFHandler struct {
 	uploadDir     string
 	retention     time.Duration
 	maxMergeFiles int
+	dummySemOnce  sync.Once
+	dummySem      chan struct{}
 }
 
 // NewPDFHandler creates a new PDF handler.
@@ -37,6 +40,7 @@ func NewPDFHandler(pdfSvc *service.PDFService, repo *repository.FileRecordReposi
 		uploadDir:     uploadDir,
 		retention:     retention,
 		maxMergeFiles: maxMergeFiles,
+		dummySem:      make(chan struct{}, maxConcurrentDummyStreams),
 	}
 }
 

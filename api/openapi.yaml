@@ -227,6 +227,100 @@ paths:
         "422":
           $ref: "#/components/responses/UnprocessableEntity"
 
+  /pdf/dummy:
+    get:
+      tags: [PDF]
+      summary: Stream a valid dummy PDF of an exact byte size (up to 2 GiB)
+      description: |
+        Statelessly streams a valid PDF 1.4 document with exact byte padding
+        (up to 2 GiB) directly to the HTTP response without writing to disk or
+        the database. Rate-limited to 10 requests per hour per IP and capped at
+        4 concurrent streams.
+      parameters:
+        - name: bytes
+          in: query
+          schema:
+            type: integer
+            format: int64
+            minimum: 0
+            maximum: 2147483648
+          description: Exact target byte size (0 or omitted generates the smallest valid PDF)
+        - name: pages
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 2000
+            default: 1
+          description: Number of pages
+        - name: page_size
+          in: query
+          schema:
+            type: string
+            enum: [a4, letter, legal, a3]
+            default: a4
+        - name: orientation
+          in: query
+          schema:
+            type: string
+            enum: [portrait, landscape, mixed]
+            default: portrait
+        - name: label
+          in: query
+          schema:
+            type: string
+          description: Custom text label rendered on each page
+        - name: title
+          in: query
+          schema:
+            type: string
+        - name: author
+          in: query
+          schema:
+            type: string
+        - name: subject
+          in: query
+          schema:
+            type: string
+        - name: creator
+          in: query
+          schema:
+            type: string
+        - name: filename
+          in: query
+          schema:
+            type: string
+          description: Optional attachment filename
+      responses:
+        "200":
+          description: Streamed PDF 1.4 document
+          headers:
+            Content-Length:
+              schema:
+                type: integer
+                format: int64
+            Content-Disposition:
+              schema:
+                type: string
+            X-PDF-Min-Bytes:
+              schema:
+                type: integer
+                format: int64
+            X-PDF-Clamped:
+              schema:
+                type: string
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "429":
+          description: Rate limit exceeded (10 requests/hour per IP)
+        "503":
+          description: Too many concurrent PDF streams
+
   /pdf/download/{id}:
     get:
       tags: [PDF]
