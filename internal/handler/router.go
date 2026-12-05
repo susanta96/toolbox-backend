@@ -21,7 +21,7 @@ func NewRouter(pdfHandler *PDFHandler, currencyHandler *CurrencyHandler, pasteHa
 		AllowedOrigins:   []string{"*"},
 		AllowedMethods:   []string{"GET", "HEAD", "POST", "OPTIONS"},
 		AllowedHeaders:   []string{"Accept", "Content-Type", "Authorization"},
-		ExposedHeaders:   []string{"Content-Disposition"},
+		ExposedHeaders:   []string{"Content-Disposition", "Content-Length", "X-PDF-Min-Bytes", "X-PDF-Clamped"},
 		AllowCredentials: false,
 		MaxAge:           300,
 	}))
@@ -45,6 +45,8 @@ func NewRouter(pdfHandler *PDFHandler, currencyHandler *CurrencyHandler, pasteHa
 			pdf.Post("/compress", pdfHandler.CompressPDF)
 			pdf.Post("/merge", pdfHandler.MergePDF)
 			pdf.Post("/split", pdfHandler.SplitPDF)
+			pdf.With(httprate.Limit(10, time.Hour, httprate.WithKeyFuncs(clientIPKey(trustProxyIPHeader)))).Get("/dummy", pdfHandler.DummyPDF)
+			pdf.Head("/dummy", pdfHandler.DummyPDF)
 			pdf.Get("/download/{id}", pdfHandler.Download)
 			// Browsers / link-preview tools often probe with HEAD before GET.
 			// http.ServeFile handles HEAD natively (headers only, no body).
